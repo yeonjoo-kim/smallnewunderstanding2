@@ -68,7 +68,7 @@ body {
   min-width: 0;
   min-height: 0;
   overflow: auto hidden;
-  overscroll-behavior-y: none;
+  overscroll-behavior: none;
   scrollbar-width: thin;
   scrollbar-color: #a8a8a8 var(--paper);
 }
@@ -213,10 +213,11 @@ body {
 }
 
 .preview-images {
-  --preview-height: min(
-    var(--preview-max-height),
-    calc(var(--preview-bar-height) + 2px + (var(--preview-width) - 2px) / var(--image-ratio, 0.75))
+  --image-width: min(
+    calc(var(--preview-width) - 2px),
+    calc((var(--preview-max-height) - var(--preview-bar-height) - 2px) * var(--image-ratio, 0.75))
   );
+  --preview-height: calc(var(--preview-bar-height) + 2px + var(--image-width) / var(--image-ratio, 0.75));
 }
 
 .preview:not([hidden]) {
@@ -232,6 +233,7 @@ body {
 
 .preview-images:not([hidden]) {
   grid-template-rows: var(--preview-bar-height) minmax(0, 1fr);
+  width: calc(var(--image-width) + 2px);
 }
 
 .preview-bar {
