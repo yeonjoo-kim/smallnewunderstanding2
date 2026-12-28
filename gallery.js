@@ -403,11 +403,12 @@ for (const project of projects) {
   track.append(item);
 }
 
-// A vertical mouse wheel can browse the same horizontal track as a swipe or trackpad.
+// Keep vertical wheel motion from reaching the page, including diagonal desktop gestures.
 gallery.addEventListener("wheel", event => {
-  if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY || preview.contains(event.target)) return;
+  if (event.ctrlKey || event.shiftKey || !event.deltaY || preview.contains(event.target)) return;
+  if (mobileLayout.matches && event.deltaX) return;
   const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? gallery.clientWidth : 1;
-  gallery.scrollLeft += event.deltaY * unit;
+  gallery.scrollLeft += (event.deltaX || event.deltaY) * unit;
   event.preventDefault();
 }, { passive: false });
 
