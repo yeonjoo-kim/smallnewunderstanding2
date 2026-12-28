@@ -46,12 +46,12 @@ const projects = [
 ];
 
 const masthead = document.querySelector(".masthead");
+const homeLink = masthead.querySelector(".masthead-home");
 const gallery = document.querySelector(".gallery");
 const track = document.querySelector(".track");
 const preview = document.querySelector(".preview");
 const previewTitle = preview.querySelector("h2");
 const previewContent = preview.querySelector(".preview-content");
-const scrollHint = preview.querySelector(".preview-scroll-hint");
 const externalLink = preview.querySelector("a");
 const closePreview = preview.querySelector(".preview-close");
 const imageViewer = document.querySelector("#image-viewer");
@@ -201,16 +201,6 @@ function makeCroppedImage(photo, inset, alt) {
   return crop;
 }
 
-function updateImageScrolling(reset = false) {
-  const frame = previewContent.querySelector(".image-frame");
-  if (!frame) return;
-
-  const scrollable = frame.scrollHeight - frame.clientHeight > 1;
-  scrollHint.hidden = !scrollable;
-  frame.tabIndex = scrollable ? 0 : -1;
-  if (reset) frame.scrollTop = 0;
-}
-
 function makeImageViewer(project) {
   const photos = project.images ?? [];
   if (!photos.length) {
@@ -269,14 +259,12 @@ function makeImageViewer(project) {
       image.addEventListener("load", () => {
         if (!image.isConnected) return;
         resizePanel(image.naturalWidth / image.naturalHeight);
-        updateImageScrolling();
       }, { once: true });
       image.src = slide.src;
       frame.replaceChildren(image);
       resizePanel(slide.width / slide.height);
     }
     position.textContent = `${slides.length}장 중 ${index + 1}번째 이미지`;
-    if (!preview.hidden) updateImageScrolling(true);
   }
 
   previous.hidden = next.hidden = slides.length === 1;
@@ -389,7 +377,6 @@ function showPreview(button, project) {
   placePreview(button);
 
   previewTitle.textContent = project.titleKo;
-  scrollHint.hidden = true;
   externalLink.hidden = !project.url;
   preview.classList.toggle("preview-images", !project.url && Boolean(project.images?.length));
   if (project.url) {
@@ -406,7 +393,6 @@ function showPreview(button, project) {
 
   preview.hidden = false;
   alignRibbon(button);
-  updateImageScrolling(true);
   if (mobileLayout.matches) closePreview.focus({ preventScroll: true });
 }
 
@@ -426,6 +412,15 @@ gallery.addEventListener("wheel", event => {
 }, { passive: false });
 
 closePreview.addEventListener("click", () => collapseRibbon({ restoreFocus: true }));
+homeLink.addEventListener("click", event => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  collapseRibbon({ align: false });
+  lastClosedRibbon?.classList.remove("ribbon-recent");
+  lastClosedRibbon = null;
+  track.style.removeProperty("--alignment-space");
+  gallery.scrollLeft = 0;
+});
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && activeRibbon) collapseRibbon({ restoreFocus: true });
 });
@@ -437,6 +432,5 @@ window.addEventListener("resize", () => {
   }
   const focusClose = placePreview(activeRibbon);
   alignRibbon(activeRibbon);
-  updateImageScrolling();
   if (focusClose) closePreview.focus({ preventScroll: true });
 });
