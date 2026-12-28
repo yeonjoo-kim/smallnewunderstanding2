@@ -1,0 +1,425 @@
+@font-face {
+  font-family: "Neue Haas Grotesk Display Pro";
+  src: local("Neue Haas Grotesk Display Pro 45 Light"), local("NHaasGroteskDSPro-45Lt");
+  font-style: normal;
+  font-weight: 300;
+}
+
+@font-face {
+  font-family: "Pretendard Variable";
+  src: url("./assets/PretendardVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  overscroll-behavior-y: none;
+  --paper: #ececec;
+  --ink: #111;
+  --unit: calc(100dvh / 834);
+  --gallery-inset: calc(24 * var(--unit));
+  --open-ribbon-width: calc(225 * var(--unit));
+  --sidebar-width: min(calc(164 * var(--unit)), 20vw);
+  font-family: "Pretendard Variable", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+}
+
+.masthead {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-right: 1px solid #0002;
+}
+
+.masthead-title {
+  margin: 0;
+  font: inherit;
+}
+
+.masthead-home {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.masthead svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gallery {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto hidden;
+  overscroll-behavior-y: none;
+  scrollbar-width: thin;
+  scrollbar-color: #a8a8a8 var(--paper);
+}
+
+.track {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(38 * var(--unit));
+  width: max-content;
+  height: 100%;
+  margin: 0;
+  padding-inline-start: var(--gallery-inset);
+  padding-inline-end: calc(var(--gallery-inset) + var(--alignment-space, 0px));
+  list-style: none;
+}
+
+.project {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gallery-inset);
+}
+
+.ribbon {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  width: calc(88 * var(--unit));
+  height: calc(786 * var(--unit));
+  margin-top: calc(26 * var(--unit));
+  padding: 0;
+  overflow: clip;
+  overflow-clip-margin: 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ribbon[aria-expanded="true"] {
+  width: var(--open-ribbon-width);
+}
+
+.ribbon-recent[aria-expanded="false"]::after {
+  position: absolute;
+  inset: 0;
+  background: #ffedd9;
+  mix-blend-mode: darken;
+  pointer-events: none;
+  content: "";
+}
+
+.masthead-home:focus-visible,
+.ribbon:focus-visible,
+.gallery:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.ribbon > svg {
+  position: absolute;
+  top: calc(-26 * var(--unit));
+  left: 0;
+  height: calc(834 * var(--unit));
+  pointer-events: none;
+}
+
+.ribbon-drawing,
+.reference-open {
+  width: var(--open-ribbon-width);
+}
+
+.reference-closed {
+  width: calc(88 * var(--unit));
+}
+
+.ribbon-leg {
+  transform-origin: 0 0;
+}
+
+.leg-left {
+  transform: translate(0, 26px);
+}
+
+.leg-right {
+  transform: translate(44px, 26px);
+}
+
+.ribbon[aria-expanded="true"] .leg-left {
+  transform: translate(69px, 26px) rotate(5deg);
+}
+
+.ribbon[aria-expanded="true"] .leg-right {
+  transform: translate(113px, 26px) rotate(-5deg);
+}
+
+.ribbon-paper {
+  fill: white;
+  stroke: #111;
+  stroke-width: 0.2px;
+}
+
+.ribbon-crease {
+  fill: none;
+  stroke: #111;
+  stroke-width: 0.2px;
+}
+
+.ribbon-guides {
+  stroke-dasharray: 2.4 2.4;
+}
+
+.ribbon text {
+  fill: var(--ink);
+  font-family: "Neue Haas Grotesk Display Pro", "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 300;
+  line-height: 20px;
+  letter-spacing: 0.05em;
+}
+
+.ribbon .upright-label {
+  font-family: "Pretendard Variable", "Noto Sans CJK KR", sans-serif;
+  font-size: 15.5px;
+  font-weight: 335;
+  line-height: 17px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.ribbon[aria-expanded="false"] :is(.reference-open, .ribbon-tip, .open-sheet),
+.ribbon[aria-expanded="true"] :is(.reference-closed, .closed-sheet) {
+  display: none;
+}
+
+.preview {
+  --preview-bar-height: 2.75rem;
+  --preview-max-height: calc(786 * var(--unit));
+  --preview-height: var(--preview-max-height);
+  --preview-max-width: calc(100vw - var(--sidebar-width) - var(--open-ribbon-width) - 3 * var(--gallery-inset));
+  --preview-width: min(55vw, 48rem, var(--preview-max-width));
+}
+
+.preview-images {
+  --preview-height: min(
+    var(--preview-max-height),
+    calc(var(--preview-bar-height) + 2px + (var(--preview-width) - 2px) / var(--image-ratio, 0.75))
+  );
+}
+
+.preview:not([hidden]) {
+  display: grid;
+  flex: none;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: var(--preview-width);
+  height: var(--preview-height);
+  margin-top: calc(26 * var(--unit));
+  border: 1px solid #a8a8a8;
+  background: white;
+}
+
+.preview-images:not([hidden]) {
+  grid-template-rows: var(--preview-bar-height) minmax(0, 1fr);
+}
+
+.preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--preview-bar-height);
+  padding-inline: 0.75rem 0.25rem;
+  border-bottom: 1px solid #a8a8a8;
+  background: var(--paper);
+}
+
+.preview-bar h2 {
+  margin: 0 auto 0 0;
+  font-size: 0.875rem;
+  font-weight: normal;
+}
+
+.preview-images .preview-bar h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-bar a {
+  color: inherit;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.preview-close {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.5rem;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.preview iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.preview-content {
+  min-width: 0;
+  min-height: 0;
+}
+
+.preview-empty {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  margin: 0;
+  padding: 1rem;
+  font-size: 0.875rem;
+}
+
+.image-viewer {
+  position: relative;
+  height: 100%;
+}
+
+.image-frame {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: pinch-zoom;
+}
+
+.image-frame :is(img, .image-spread, .image-crop) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.image-viewer button {
+  position: absolute;
+  top: 50%;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 1px solid #a8a8a8;
+  background: var(--paper);
+  color: inherit;
+  font-size: 1.5rem;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.image-previous {
+  left: 0.75rem;
+}
+
+.image-next {
+  right: 0.75rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 680px), (max-aspect-ratio: 3/4), (pointer: coarse) and (max-height: 520px) {
+  :root {
+    --masthead-height: calc(4.75rem + env(safe-area-inset-top, 0px));
+    --unit: calc((100dvh - var(--masthead-height) - env(safe-area-inset-bottom, 0px)) / 834);
+  }
+
+  body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--masthead-height) minmax(0, 1fr);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .masthead {
+    flex-direction: row;
+    align-items: flex-start;
+    padding: calc(0.65rem + env(safe-area-inset-top, 0px))
+      max(1rem, env(safe-area-inset-right, 0px)) 0.65rem
+      max(1rem, env(safe-area-inset-left, 0px));
+    border-right: 0;
+    border-bottom: 1px solid #0002;
+  }
+
+  .masthead svg {
+    display: none;
+  }
+
+  .masthead-copy {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .masthead-title,
+  .masthead-course {
+    font-family: "Neue Haas Grotesk Display Pro", "Helvetica Neue", Arial, sans-serif;
+    font-size: 0.875rem;
+    font-weight: 300;
+    line-height: 1.2;
+  }
+
+  .masthead-course {
+    text-align: right;
+  }
+
+  .gallery {
+    margin-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  }
+
+  .preview {
+    --dialog-edge: clamp(6px, 2vw, 12px);
+    --preview-bar-height: 3rem;
+    --dialog-top: max(var(--dialog-edge), env(safe-area-inset-top, 0px));
+    --dialog-right: max(var(--dialog-edge), env(safe-area-inset-right, 0px));
+    --dialog-bottom: max(var(--dialog-edge), env(safe-area-inset-bottom, 0px));
+    --dialog-left: max(var(--dialog-edge), env(safe-area-inset-left, 0px));
+    --preview-max-height: calc(100dvh - var(--dialog-top) - var(--dialog-bottom));
+    --preview-width: calc(100vw - var(--dialog-left) - var(--dialog-right));
+  }
+
+  .preview:not([hidden]) {
+    position: fixed;
+    z-index: 1;
+    inset: var(--dialog-top) var(--dialog-right) var(--dialog-bottom) var(--dialog-left);
+    margin: auto;
+    box-shadow: 0 0 0 100vmax #0003;
+  }
+
+  .preview-close {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+}
