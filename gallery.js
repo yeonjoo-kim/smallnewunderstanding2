@@ -58,9 +58,11 @@ const imageViewer = document.querySelector("#image-viewer");
 const svgNamespace = "http://www.w3.org/2000/svg";
 const mobileLayout = window.matchMedia("(max-width: 680px), (max-aspect-ratio: 3/4), (pointer: coarse) and (max-height: 520px)");
 const mobilePreviewDelay = 320;
+const horizontalWheelPause = 160;
 let activeRibbon = null;
 let lastClosedRibbon = null;
 let previewTimer = null;
+let horizontalWheelUntil = 0;
 
 function referenceImage(file) {
   return `<image href="./assets/${file}" width="1194" height="834"/>`;
@@ -404,12 +406,18 @@ for (const project of projects) {
   track.append(item);
 }
 
-// Keep vertical wheel motion from reaching the page, including diagonal desktop gestures.
+// Let the browser handle horizontal gestures and their momentum.
 gallery.addEventListener("wheel", event => {
-  if (event.ctrlKey || event.shiftKey || !event.deltaY || preview.contains(event.target)) return;
-  if (mobileLayout.matches && event.deltaX) return;
+  if (event.ctrlKey || event.shiftKey || preview.contains(event.target)) return;
+  const now = performance.now();
+  if (event.deltaX) {
+    horizontalWheelUntil = now + horizontalWheelPause;
+    return;
+  }
+  if (!event.deltaY || (!mobileLayout.matches && now < horizontalWheelUntil)) return;
+
   const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? gallery.clientWidth : 1;
-  gallery.scrollLeft += (event.deltaX || event.deltaY) * unit;
+  gallery.scrollLeft += event.deltaY * unit;
   event.preventDefault();
 }, { passive: false });
 
