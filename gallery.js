@@ -51,7 +51,7 @@ const track = document.querySelector(".track");
 const preview = document.querySelector(".preview");
 const previewTitle = preview.querySelector("h2");
 const previewContent = preview.querySelector(".preview-content");
-const panHint = preview.querySelector(".preview-pan-hint");
+const scrollHint = preview.querySelector(".preview-scroll-hint");
 const externalLink = preview.querySelector("a");
 const closePreview = preview.querySelector(".preview-close");
 const imageViewer = document.querySelector("#image-viewer");
@@ -199,17 +199,14 @@ function makeCroppedImage(photo, inset, alt) {
   return crop;
 }
 
-function updateImagePanning(center = false) {
-  const viewer = previewContent.querySelector(".image-viewer");
-  if (!viewer) return;
+function updateImageScrolling(reset = false) {
+  const frame = previewContent.querySelector(".image-frame");
+  if (!frame) return;
 
-  const frame = viewer.querySelector(".image-frame");
-  const overflow = frame.scrollWidth - frame.clientWidth;
-  const pannable = overflow > 1;
-  viewer.classList.toggle("image-viewer-pannable", pannable);
-  panHint.hidden = !pannable;
-  frame.tabIndex = pannable ? 0 : -1;
-  if (center) frame.scrollLeft = pannable ? overflow / 2 : 0;
+  const scrollable = frame.scrollHeight - frame.clientHeight > 1;
+  scrollHint.hidden = !scrollable;
+  frame.tabIndex = scrollable ? 0 : -1;
+  if (reset) frame.scrollTop = 0;
 }
 
 function makeImageViewer(project) {
@@ -240,20 +237,11 @@ function makeImageViewer(project) {
   const position = viewer.querySelector("output");
   let index = 0;
   let swipeStart = null;
-  frame.addEventListener("wheel", event => {
-    if (!viewer.classList.contains("image-viewer-pannable") ||
-        event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY) return;
-    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? frame.clientWidth : 1;
-    frame.scrollLeft += event.deltaY * unit;
-    event.preventDefault();
-  }, { passive: false });
-
   function resizePanel(ratio) {
     if (!Number.isFinite(ratio) || ratio <= 0) return;
     const previousRatio = Number(preview.style.getPropertyValue("--image-ratio"));
     if (Math.abs(ratio - previousRatio) < 0.000001) return;
     preview.style.setProperty("--image-ratio", ratio);
-    if (!preview.hidden) alignRibbon(activeRibbon);
   }
 
   function showImage(offset = 0) {
@@ -279,14 +267,14 @@ function makeImageViewer(project) {
       image.addEventListener("load", () => {
         if (!image.isConnected) return;
         resizePanel(image.naturalWidth / image.naturalHeight);
-        updateImagePanning(true);
+        updateImageScrolling();
       }, { once: true });
       image.src = slide.src;
       frame.replaceChildren(image);
       resizePanel(slide.width / slide.height);
     }
     position.textContent = `${slides.length}장 중 ${index + 1}번째 이미지`;
-    if (!preview.hidden) updateImagePanning(true);
+    if (!preview.hidden) updateImageScrolling(true);
   }
 
   previous.hidden = next.hidden = slides.length === 1;
@@ -295,13 +283,12 @@ function makeImageViewer(project) {
     previous.addEventListener("click", () => showImage(-1));
     next.addEventListener("click", () => showImage(1));
     viewer.addEventListener("keydown", event => {
-      if (event.target === frame || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
       showImage(event.key === "ArrowLeft" ? -1 : 1);
     });
     viewer.addEventListener("pointerdown", event => {
-      if (!event.isPrimary || event.pointerType === "mouse" || event.target.closest("button") ||
-          viewer.classList.contains("image-viewer-pannable")) return;
+      if (!event.isPrimary || event.pointerType === "mouse" || event.target.closest("button")) return;
       swipeStart = { x: event.clientX, y: event.clientY };
     });
     viewer.addEventListener("pointerup", event => {
@@ -381,7 +368,7 @@ function toggleRibbon(button, project) {
   placePreview(button);
 
   previewTitle.textContent = project.titleKo;
-  panHint.hidden = true;
+  scrollHint.hidden = true;
   externalLink.hidden = !project.url;
   preview.classList.toggle("preview-images", !project.url && Boolean(project.images?.length));
   if (project.url) {
@@ -398,7 +385,7 @@ function toggleRibbon(button, project) {
 
   preview.hidden = false;
   alignRibbon(button);
-  updateImagePanning(true);
+  updateImageScrolling(true);
   if (mobileLayout.matches) closePreview.focus({ preventScroll: true });
 }
 
@@ -425,6 +412,6 @@ window.addEventListener("resize", () => {
   if (!activeRibbon) return;
   const focusClose = placePreview(activeRibbon);
   alignRibbon(activeRibbon);
-  updateImagePanning();
+  updateImageScrolling();
   if (focusClose) closePreview.focus({ preventScroll: true });
 });

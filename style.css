@@ -188,16 +188,17 @@ body {
 }
 
 .preview {
-  --preview-height: calc(786 * var(--unit));
   --preview-bar-height: 2.75rem;
+  --preview-max-height: calc(786 * var(--unit));
+  --preview-height: var(--preview-max-height);
   --preview-max-width: calc(100vw - var(--sidebar-width) - var(--open-ribbon-width) - 3 * var(--gallery-inset));
-  --preview-default-width: min(55vw, 48rem, var(--preview-max-width));
+  --preview-width: min(55vw, 48rem, var(--preview-max-width));
 }
 
 .preview-images {
-  --preview-image-width: min(
-    var(--preview-max-width),
-    calc(2px + (var(--preview-height) - var(--preview-bar-height) - 2px) * var(--image-ratio, 0.75))
+  --preview-height: min(
+    var(--preview-max-height),
+    calc(var(--preview-bar-height) + 2px + (var(--preview-width) - 2px) / var(--image-ratio, 0.75))
   );
 }
 
@@ -205,7 +206,7 @@ body {
   display: grid;
   flex: none;
   grid-template-rows: auto minmax(0, 1fr);
-  width: var(--preview-image-width, var(--preview-default-width));
+  width: var(--preview-width);
   height: var(--preview-height);
   margin-top: calc(26 * var(--unit));
   border: 1px solid #a8a8a8;
@@ -239,7 +240,7 @@ body {
 }
 
 .preview-bar a,
-.preview-pan-hint {
+.preview-scroll-hint {
   color: inherit;
   font-size: 0.75rem;
   white-space: nowrap;
@@ -281,28 +282,22 @@ body {
 .image-viewer {
   position: relative;
   height: 100%;
-  touch-action: pinch-zoom;
-}
-
-.image-viewer-pannable,
-.image-viewer-pannable .image-frame {
-  touch-action: pan-x pinch-zoom;
+  touch-action: pan-y pinch-zoom;
 }
 
 .image-frame {
   width: 100%;
   height: 100%;
-  overflow: auto hidden;
-  overscroll-behavior-inline: contain;
+  overflow: hidden auto;
+  overscroll-behavior-block: contain;
   scrollbar-width: thin;
-  touch-action: pinch-zoom;
+  touch-action: pan-y pinch-zoom;
 }
 
 .image-frame :is(img, .image-spread, .image-crop) {
   display: block;
-  width: auto;
-  height: 100%;
-  margin-inline: auto;
+  width: 100%;
+  height: auto;
 }
 
 .image-viewer button {
@@ -385,18 +380,22 @@ body {
     margin-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   }
 
-  .preview:not([hidden]) {
+  .preview {
     --dialog-edge: clamp(6px, 2vw, 12px);
     --preview-bar-height: 3rem;
+    --dialog-top: max(var(--dialog-edge), env(safe-area-inset-top, 0px));
+    --dialog-right: max(var(--dialog-edge), env(safe-area-inset-right, 0px));
+    --dialog-bottom: max(var(--dialog-edge), env(safe-area-inset-bottom, 0px));
+    --dialog-left: max(var(--dialog-edge), env(safe-area-inset-left, 0px));
+    --preview-max-height: calc(100dvh - var(--dialog-top) - var(--dialog-bottom));
+    --preview-width: calc(100vw - var(--dialog-left) - var(--dialog-right));
+  }
+
+  .preview:not([hidden]) {
     position: fixed;
     z-index: 1;
-    inset: max(var(--dialog-edge), env(safe-area-inset-top, 0px))
-      max(var(--dialog-edge), env(safe-area-inset-right, 0px))
-      max(var(--dialog-edge), env(safe-area-inset-bottom, 0px))
-      max(var(--dialog-edge), env(safe-area-inset-left, 0px));
-    width: auto;
-    height: auto;
-    margin: 0;
+    inset: var(--dialog-top) var(--dialog-right) var(--dialog-bottom) var(--dialog-left);
+    margin: auto;
     box-shadow: 0 0 0 100vmax #0003;
   }
 
@@ -405,9 +404,4 @@ body {
     min-height: 2.75rem;
   }
 
-  .image-frame :is(img, .image-spread, .image-crop) {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
 }
