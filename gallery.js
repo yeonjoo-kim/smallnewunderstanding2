@@ -1,5 +1,14 @@
 // Paired galleries also need the intrinsic width and height of each image.
-const bogyeomImages = [];
+const bogyeomImages = Array.from({ length: 16 }, (_, index) => {
+  const page = index + 1;
+  const number = String(page).padStart(2, "0");
+  return {
+    src: `./assets/bogyeom/Final_Bogyeom-${number}.webp`,
+    alt: `장식 실험 – ${page}번 이미지`,
+    width: 1711,
+    height: 2400,
+  };
+});
 const projects = [
   { artist: "Shinyoung Kang", title: "Moho-library", artistKo: "강신영", titleKo: "모호의 도서관", referenceX: 188, referenceOpen: true, url: "https://ssyn-tax.github.io/moho-library/" },
   { artist: "Bogyeom Kim", title: "Deco Test", artistKo: "김보겸", titleKo: "장식 실험", referenceX: 314, images: bogyeomImages, pairImages: true },
@@ -128,21 +137,24 @@ function makeRibbon(project) {
 function makeSpread(earlier, later, alt) {
   const earlierHalf = earlier.width / earlier.height / 2;
   const laterHalf = later.width / later.height / 2;
+  // A slight overlap prevents a light seam where the two SVG viewports meet.
+  const overlap = Math.min(earlierHalf, laterHalf, 0.0025);
   const spread = document.createElementNS(svgNamespace, "svg");
   spread.setAttribute("viewBox", `0 0 ${earlierHalf + laterHalf} 1`);
   spread.setAttribute("role", "img");
   spread.setAttribute("aria-label", alt);
   spread.classList.add("image-spread");
 
-  for (const [photo, halfWidth, x, cropStart] of [
-    [earlier, earlierHalf, 0, earlierHalf],
-    [later, laterHalf, earlierHalf, 0],
+  for (const [photo, halfWidth, x, cropStart, drawWidth] of [
+    [earlier, earlierHalf, 0, earlierHalf, earlierHalf],
+    [later, laterHalf, earlierHalf - overlap, 0, laterHalf + overlap],
   ]) {
     const half = document.createElementNS(svgNamespace, "svg");
     half.setAttribute("x", x);
-    half.setAttribute("width", halfWidth);
+    half.setAttribute("width", drawWidth);
     half.setAttribute("height", 1);
     half.setAttribute("viewBox", `${cropStart} 0 ${halfWidth} 1`);
+    half.setAttribute("preserveAspectRatio", "none");
 
     const image = document.createElementNS(svgNamespace, "image");
     image.setAttribute("href", photo.src);
