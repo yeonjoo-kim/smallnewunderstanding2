@@ -1,10 +1,11 @@
-// Gallery entries can list images as { src, alt } objects in display order.
+// Paired galleries also need the intrinsic width and height of each image.
+const bogyeomImages = [];
 const projects = [
   { artist: "Shinyoung Kang", title: "Moho-library", artistKo: "강신영", titleKo: "모호의 도서관", referenceX: 188, referenceOpen: true, url: "https://ssyn-tax.github.io/moho-library/" },
-  { artist: "Bogyeom Kim", title: "Deco Test", artistKo: "김보겸", titleKo: "장식 실험", referenceX: 314 },
+  { artist: "Bogyeom Kim", title: "Deco Test", artistKo: "김보겸", titleKo: "장식 실험", referenceX: 314, images: bogyeomImages, pairImages: true },
   { artist: "Yeonjoo Kim", title: "Ansan", artistKo: "김연주", titleKo: "안산", referenceX: 440, url: "https://insertansan.netlify.app/" },
   { artist: "Eunjin Kim", title: "Passing Wind", artistKo: "김은진", titleKo: "스치는 바람", referenceX: 566 },
-  { artist: "Bogyeom Kim", title: "Deco Test", artistKo: "김보겸", titleKo: "장식 실험", referenceX: 692 },
+  { artist: "Bogyeom Kim", title: "Deco Test", artistKo: "김보겸", titleKo: "장식 실험", referenceX: 692, images: bogyeomImages, pairImages: true },
   { artist: "Hyeyoung Kim", title: "Whatremains.kr", artistKo: "김혜영", titleKo: "남은 글자", referenceX: 818, url: "https://whatremains.kr/" },
   {
     artist: "Jeongeun Park", title: "Eyeverse", artistKo: "박정은", titleKo: "띠용", referenceX: 944,
@@ -28,7 +29,9 @@ const previewContent = preview.querySelector(".preview-content");
 const externalLink = preview.querySelector("a");
 const closePreview = preview.querySelector(".preview-close");
 const imageViewer = document.querySelector("#image-viewer");
+const svgNamespace = "http://www.w3.org/2000/svg";
 let activeRibbon = null;
+let lastClosedRibbon = null;
 
 function referenceImage(file) {
   return `<image href="./assets/${file}" width="1194" height="834"/>`;
@@ -109,7 +112,7 @@ function makeRibbon(project) {
     let top = field === "titleKo" ? edge - lines.reduce((total, { advance }) => total + advance, 0) : edge;
     for (const { character, advance } of lines) {
       if (character !== " ") {
-        const line = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+        const line = document.createElementNS(svgNamespace, "tspan");
         line.setAttribute("x", "25");
         line.setAttribute("y", top + advance / 2);
         line.textContent = character;
@@ -122,17 +125,58 @@ function makeRibbon(project) {
   return button;
 }
 
+function makeSpread(earlier, later, alt) {
+  const earlierHalf = earlier.width / earlier.height / 2;
+  const laterHalf = later.width / later.height / 2;
+  const spread = document.createElementNS(svgNamespace, "svg");
+  spread.setAttribute("viewBox", `0 0 ${earlierHalf + laterHalf} 1`);
+  spread.setAttribute("role", "img");
+  spread.setAttribute("aria-label", alt);
+  spread.classList.add("image-spread");
+
+  for (const [photo, halfWidth, x, cropStart] of [
+    [earlier, earlierHalf, 0, earlierHalf],
+    [later, laterHalf, earlierHalf, 0],
+  ]) {
+    const half = document.createElementNS(svgNamespace, "svg");
+    half.setAttribute("x", x);
+    half.setAttribute("width", halfWidth);
+    half.setAttribute("height", 1);
+    half.setAttribute("viewBox", `${cropStart} 0 ${halfWidth} 1`);
+
+    const image = document.createElementNS(svgNamespace, "image");
+    image.setAttribute("href", photo.src);
+    image.setAttribute("width", halfWidth * 2);
+    image.setAttribute("height", 1);
+    half.append(image);
+    spread.append(half);
+  }
+  return spread;
+}
+
 function makeImageViewer(project) {
-  const images = project.images ?? [];
-  if (!images.length) {
+  const photos = project.images ?? [];
+  if (!photos.length) {
     const message = document.createElement("p");
     message.className = "preview-empty";
     message.textContent = "아직 등록된 이미지가 없습니다.";
     return message;
   }
 
+  const slides = [];
+  for (const [index, photo] of photos.entries()) {
+    slides.push(photo);
+    const nextPhoto = photos[index + 1];
+    if (project.pairImages && index % 2 === 0 && nextPhoto) {
+      slides.push({
+        halves: [photo, nextPhoto],
+        alt: `${project.titleKo} – ${index + 1}번 오른쪽과 ${index + 2}번 왼쪽`,
+      });
+    }
+  }
+
   const viewer = imageViewer.content.firstElementChild.cloneNode(true);
-  const image = viewer.querySelector("img");
+  const frame = viewer.querySelector(".image-frame");
   const previous = viewer.querySelector(".image-previous");
   const next = viewer.querySelector(".image-next");
   const position = viewer.querySelector("output");
@@ -140,15 +184,23 @@ function makeImageViewer(project) {
   let swipeStart = null;
 
   function showImage(offset = 0) {
-    index = (index + offset + images.length) % images.length;
-    const { src, alt } = images[index];
-    image.src = src;
-    image.alt = alt ?? `${project.titleKo} – 이미지 ${index + 1}`;
-    position.textContent = `${images.length}장 중 ${index + 1}번째 이미지`;
+    index = (index + offset + slides.length) % slides.length;
+    const slide = slides[index];
+    const alt = slide.alt ?? `${project.titleKo} – 이미지 ${index + 1}`;
+    if (slide.halves) {
+      frame.replaceChildren(makeSpread(...slide.halves, alt));
+    } else {
+      const image = document.createElement("img");
+      image.src = slide.src;
+      image.alt = alt;
+      image.draggable = false;
+      frame.replaceChildren(image);
+    }
+    position.textContent = `${slides.length}장 중 ${index + 1}번째 이미지`;
   }
 
-  previous.hidden = next.hidden = images.length === 1;
-  if (images.length > 1) {
+  previous.hidden = next.hidden = slides.length === 1;
+  if (slides.length > 1) {
     viewer.tabIndex = 0;
     previous.addEventListener("click", () => showImage(-1));
     next.addEventListener("click", () => showImage(1));
@@ -174,16 +226,29 @@ function makeImageViewer(project) {
   return viewer;
 }
 
-function collapseRibbon(restoreFocus = false) {
+function alignRibbon(ribbon) {
+  track.style.removeProperty("--alignment-space");
+  const galleryLeft = gallery.getBoundingClientRect().left;
+  const gutter = parseFloat(getComputedStyle(track).paddingInlineStart);
+  const target = gallery.scrollLeft + ribbon.getBoundingClientRect().left - galleryLeft - gutter;
+  const extra = Math.ceil(target - (gallery.scrollWidth - gallery.clientWidth));
+  if (extra > 0) track.style.setProperty("--alignment-space", `${extra}px`);
+  gallery.scrollLeft = target;
+}
+
+function collapseRibbon({ align = true, restoreFocus = false } = {}) {
   if (!activeRibbon) return;
 
   const button = activeRibbon;
   activeRibbon = null;
   button.setAttribute("aria-expanded", "false");
-
+  lastClosedRibbon?.classList.remove("ribbon-recent");
+  lastClosedRibbon = button;
+  button.classList.add("ribbon-recent");
   preview.hidden = true;
   previewContent.replaceChildren();
-  if (restoreFocus) button.focus();
+  if (align) alignRibbon(button);
+  if (restoreFocus) button.focus({ preventScroll: true });
 }
 
 function toggleRibbon(button, project) {
@@ -192,7 +257,7 @@ function toggleRibbon(button, project) {
     return;
   }
 
-  collapseRibbon();
+  collapseRibbon({ align: false });
   activeRibbon = button;
   button.setAttribute("aria-expanded", "true");
 
@@ -213,8 +278,7 @@ function toggleRibbon(button, project) {
   const card = button.parentElement;
   card.append(preview);
   preview.hidden = false;
-  const target = card.getBoundingClientRect().width <= gallery.clientWidth ? card : preview;
-  target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  alignRibbon(button);
 }
 
 for (const project of projects) {
@@ -232,7 +296,10 @@ gallery.addEventListener("wheel", event => {
   event.preventDefault();
 }, { passive: false });
 
-closePreview.addEventListener("click", () => collapseRibbon(true));
+closePreview.addEventListener("click", () => collapseRibbon({ restoreFocus: true }));
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && activeRibbon) collapseRibbon(true);
+  if (event.key === "Escape" && activeRibbon) collapseRibbon({ restoreFocus: true });
+});
+window.addEventListener("resize", () => {
+  if (activeRibbon) alignRibbon(activeRibbon);
 });

@@ -18,6 +18,9 @@
   --paper: #ececec;
   --ink: #111;
   --unit: calc(100dvh / 834);
+  --gallery-inset: calc(24 * var(--unit));
+  --open-ribbon-width: calc(225 * var(--unit));
+  --sidebar-width: min(calc(164 * var(--unit)), 20vw);
   font-family: "Pretendard Variable", Arial, sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -29,7 +32,7 @@
 
 body {
   display: grid;
-  grid-template-columns: min(calc(164 * var(--unit)), 20vw) minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   height: 100dvh;
   margin: 0;
 }
@@ -61,19 +64,20 @@ body {
   width: max-content;
   height: 100%;
   margin: 0;
-  padding: 0 calc(36 * var(--unit)) 0 calc(24 * var(--unit));
+  padding-inline-start: var(--gallery-inset);
+  padding-inline-end: calc(36 * var(--unit) + var(--alignment-space, 0px));
   list-style: none;
 }
 
 .project {
   display: flex;
   align-items: flex-start;
-  gap: calc(24 * var(--unit));
-  scroll-margin-inline: calc(18 * var(--unit));
+  gap: var(--gallery-inset);
 }
 
 .ribbon {
   position: relative;
+  isolation: isolate;
   flex: none;
   width: calc(88 * var(--unit));
   height: calc(786 * var(--unit));
@@ -88,7 +92,16 @@ body {
 }
 
 .ribbon[aria-expanded="true"] {
-  width: calc(225 * var(--unit));
+  width: var(--open-ribbon-width);
+}
+
+.ribbon-recent[aria-expanded="false"]::after {
+  position: absolute;
+  inset: 0;
+  background: #f3f3f3;
+  mix-blend-mode: darken;
+  pointer-events: none;
+  content: "";
 }
 
 .ribbon:focus-visible,
@@ -107,7 +120,7 @@ body {
 
 .ribbon-drawing,
 .reference-open {
-  width: calc(225 * var(--unit));
+  width: var(--open-ribbon-width);
 }
 
 .reference-closed {
@@ -175,8 +188,9 @@ body {
 
 .preview:not([hidden]) {
   display: grid;
+  flex: none;
   grid-template-rows: auto minmax(0, 1fr);
-  width: min(55vw, 48rem);
+  width: min(55vw, 48rem, calc(100vw - var(--sidebar-width) - var(--open-ribbon-width) - 3 * var(--gallery-inset)));
   height: calc(786 * var(--unit));
   margin-top: calc(26 * var(--unit));
   border: 1px solid #a8a8a8;
@@ -243,10 +257,14 @@ body {
   touch-action: pan-y pinch-zoom;
 }
 
-.image-viewer img {
+.image-frame,
+.image-frame :is(img, .image-spread) {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.image-frame img {
   object-fit: contain;
 }
 
@@ -281,7 +299,7 @@ body {
   white-space: nowrap;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 680px), (max-aspect-ratio: 3/4) {
   .preview:not([hidden]) {
     position: fixed;
     z-index: 1;
