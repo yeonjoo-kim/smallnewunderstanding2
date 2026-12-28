@@ -65,7 +65,7 @@ body {
   height: 100%;
   margin: 0;
   padding-inline-start: var(--gallery-inset);
-  padding-inline-end: calc(36 * var(--unit) + var(--alignment-space, 0px));
+  padding-inline-end: calc(var(--gallery-inset) + var(--alignment-space, 0px));
   list-style: none;
 }
 
@@ -98,7 +98,7 @@ body {
 .ribbon-recent[aria-expanded="false"]::after {
   position: absolute;
   inset: 0;
-  background: #f3f3f3;
+  background: #ffedd9;
   mix-blend-mode: darken;
   pointer-events: none;
   content: "";
@@ -297,7 +297,7 @@ body {
   touch-action: pinch-zoom;
 }
 
-.image-frame :is(img, .image-spread) {
+.image-frame :is(img, .image-spread, .image-crop) {
   display: block;
   width: auto;
   height: 100%;

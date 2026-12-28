@@ -18,6 +18,11 @@ const eunsangYoominImages = [
   ...numberedImages("eunsang-yoomin", 11, 2400, 1340),
   ...numberedImages("eunsang-yoomin", 6, 2400, 1340, { firstPage: 13 }),
 ];
+const hyunseoImages = [
+  [2362, 1669], [1980, 1399], [1400, 1980], [1080, 1511],
+  [1492, 1980], [1980, 1400], [1400, 1980], [1980, 1399],
+  [1980, 1399], [1400, 1980], [1400, 1980], [1980, 1400],
+].map(([width, height], index) => numberedImage("hyunseo", index + 1, width, height));
 
 const projects = [
   { artist: "Shinyoung Kang", title: "Moho-library", artistKo: "강신영", titleKo: "모호의 도서관", referenceX: 188, referenceOpen: true, url: "https://ssyn-tax.github.io/moho-library/" },
@@ -32,11 +37,11 @@ const projects = [
     embedUrl: "https://www.youtube-nocookie.com/embed/1_kTwYEz2ec",
   },
   { artist: "Seoyeong Son", title: "Notation", artistKo: "손서영", titleKo: "Notation", referenceX: 1070, images: seoyeongImages },
-  { artist: "Suegyeong Syn", title: "Division & Recombination of Cells", artistKo: "신수경", titleKo: "세포의 분열과 재결합", images: numberedImages("suegyeong", 16, 1748, 2400) },
+  { artist: "Suegyeong Syn", title: "Division & Recombination of Cells", artistKo: "신수경", titleKo: "세포의 분열과 재결합", images: numberedImages("suegyeong", 16, 1748, 2400), cropInset: 90 },
   { artist: "Seungbin Yang", title: "Deep Fried Image", artistKo: "양승빈", titleKo: "열화된 이미지", images: numberedImages("seungbin", 16, 1711, 2400) },
   { artist: "Eunsang Lee&Yoomin Jun", title: "Buddha's Palm", artistKo: "이은상&전유민", titleKo: "여래신장", images: eunsangYoominImages },
   { artist: "Jaerin Lee", title: "How much human", artistKo: "이재린", titleKo: "How much human", images: numberedImages("jaerin", 16, 1711, 2400) },
-  { artist: "Hyunseo Chin", title: "Whole human catalog", artistKo: "진현서", titleKo: "Whole human catalog", images: numberedImages("hyunseo", 16, 1748, 2400) },
+  { artist: "Hyunseo Chin", title: "Whole human catalog", artistKo: "진현서", titleKo: "Whole human catalog", images: hyunseoImages },
   { artist: "Dux Choi", title: "Wire", artistKo: "최덕수", titleKo: "전선", images: numberedImages("dux", 15, 1697, 2400) },
 ];
 
@@ -177,6 +182,21 @@ function makeSpread(earlier, later, alt) {
   return spread;
 }
 
+function makeCroppedImage(photo, inset, alt) {
+  const crop = document.createElementNS(svgNamespace, "svg");
+  crop.setAttribute("viewBox", `${inset} ${inset} ${photo.width - 2 * inset} ${photo.height - 2 * inset}`);
+  crop.setAttribute("role", "img");
+  crop.setAttribute("aria-label", alt);
+  crop.classList.add("image-crop");
+
+  const image = document.createElementNS(svgNamespace, "image");
+  image.setAttribute("href", photo.src);
+  image.setAttribute("width", photo.width);
+  image.setAttribute("height", photo.height);
+  crop.append(image);
+  return crop;
+}
+
 function updateImagePanning(center = false) {
   const viewer = previewContent.querySelector(".image-viewer");
   if (!viewer) return;
@@ -242,6 +262,10 @@ function makeImageViewer(project) {
       const spread = makeSpread(...slide.halves, alt);
       frame.replaceChildren(spread);
       resizePanel(spread.viewBox.baseVal.width / spread.viewBox.baseVal.height);
+    } else if (project.cropInset) {
+      const crop = makeCroppedImage(slide, project.cropInset, alt);
+      frame.replaceChildren(crop);
+      resizePanel(crop.viewBox.baseVal.width / crop.viewBox.baseVal.height);
     } else {
       const image = document.createElement("img");
       image.alt = alt;
@@ -301,7 +325,7 @@ function alignRibbon(ribbon) {
   const gutter = parseFloat(getComputedStyle(track).paddingInlineStart);
   const target = gallery.scrollLeft + ribbon.getBoundingClientRect().left - galleryLeft - gutter;
   const extra = Math.ceil(target - (gallery.scrollWidth - gallery.clientWidth));
-  if (extra > 0) track.style.setProperty("--alignment-space", `${extra}px`);
+  if (activeRibbon === ribbon && extra > 0) track.style.setProperty("--alignment-space", `${extra}px`);
   gallery.scrollLeft = target;
 }
 
@@ -311,13 +335,14 @@ function collapseRibbon({ align = true, restoreFocus = false } = {}) {
   const button = activeRibbon;
   activeRibbon = null;
   button.setAttribute("aria-expanded", "false");
-  lastClosedRibbon?.classList.remove("ribbon-recent");
-  lastClosedRibbon = button;
-  button.classList.add("ribbon-recent");
   preview.hidden = true;
   preview.style.removeProperty("--image-ratio");
   previewContent.replaceChildren();
-  if (align) alignRibbon(button);
+  if (align) {
+    lastClosedRibbon = button;
+    button.classList.add("ribbon-recent");
+    alignRibbon(button);
+  }
   if (restoreFocus) button.focus({ preventScroll: true });
 }
 
@@ -328,6 +353,8 @@ function toggleRibbon(button, project) {
   }
 
   collapseRibbon({ align: false });
+  lastClosedRibbon?.classList.remove("ribbon-recent");
+  lastClosedRibbon = null;
   activeRibbon = button;
   button.setAttribute("aria-expanded", "true");
 
