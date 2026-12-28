@@ -18,7 +18,6 @@
   --paper: #ececec;
   --ink: #111;
   --unit: calc(100dvh / 834);
-  --motion: 300ms;
   font-family: "Pretendard Variable", Arial, sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -86,7 +85,6 @@ body {
   background: transparent;
   color: inherit;
   cursor: pointer;
-  transition: width var(--motion) ease;
 }
 
 .ribbon[aria-expanded="true"] {
@@ -99,7 +97,7 @@ body {
   outline-offset: -2px;
 }
 
-.ribbon svg {
+.ribbon > svg {
   position: absolute;
   top: calc(-26 * var(--unit));
   left: 0;
@@ -118,7 +116,6 @@ body {
 
 .ribbon-leg {
   transform-origin: 0 0;
-  transition: transform var(--motion) ease;
 }
 
 .leg-left {
@@ -171,26 +168,9 @@ body {
   dominant-baseline: central;
 }
 
-.reference-open,
-.ribbon-tip,
-.open-sheet {
-  opacity: 0;
-}
-
-.reference-closed,
-.reference-open,
-.ribbon-tip,
-.closed-sheet,
-.open-sheet {
-  transition: opacity var(--motion) ease;
-}
-
+.ribbon[aria-expanded="false"] :is(.reference-open, .ribbon-tip, .open-sheet),
 .ribbon[aria-expanded="true"] :is(.reference-closed, .closed-sheet) {
-  opacity: 0;
-}
-
-.ribbon[aria-expanded="true"] :is(.reference-open, .ribbon-tip, .open-sheet) {
-  opacity: 1;
+  display: none;
 }
 
 .preview:not([hidden]) {
@@ -222,6 +202,7 @@ body {
 .preview-bar a {
   color: inherit;
   font-size: 0.75rem;
+  white-space: nowrap;
 }
 
 .preview-close {
@@ -236,9 +217,59 @@ body {
 }
 
 .preview iframe {
+  display: block;
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+.preview-content {
+  min-width: 0;
+  min-height: 0;
+}
+
+.preview-empty {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  margin: 0;
+  padding: 1rem;
+  font-size: 0.875rem;
+}
+
+.image-viewer {
+  position: relative;
+  height: 100%;
+  touch-action: pan-y pinch-zoom;
+}
+
+.image-viewer img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.image-viewer button {
+  position: absolute;
+  top: 50%;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 1px solid #a8a8a8;
+  background: var(--paper);
+  color: inherit;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.image-previous {
+  left: 0.75rem;
+}
+
+.image-next {
+  right: 0.75rem;
 }
 
 .visually-hidden {
@@ -258,11 +289,5 @@ body {
     width: 100%;
     height: 64dvh;
     margin: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion: 0ms;
   }
 }

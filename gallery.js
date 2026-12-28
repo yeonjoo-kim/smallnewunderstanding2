@@ -1,11 +1,16 @@
+// Gallery entries can list images as { src, alt } objects in display order.
 const projects = [
-  { artist: "Shinyoung Kang", title: "Moho-library", artistKo: "강신영", titleKo: "모호의 도서관", referenceX: 188, preview: true },
+  { artist: "Shinyoung Kang", title: "Moho-library", artistKo: "강신영", titleKo: "모호의 도서관", referenceX: 188, referenceOpen: true, url: "https://ssyn-tax.github.io/moho-library/" },
   { artist: "Bogyeom Kim", title: "Deco Test", artistKo: "김보겸", titleKo: "장식 실험", referenceX: 314 },
-  { artist: "Yeonjoo Kim", title: "Ansan", artistKo: "김연주", titleKo: "안산", referenceX: 440 },
+  { artist: "Yeonjoo Kim", title: "Ansan", artistKo: "김연주", titleKo: "안산", referenceX: 440, url: "https://insertansan.netlify.app/" },
   { artist: "Eunjin Kim", title: "Passing Wind", artistKo: "김은진", titleKo: "스치는 바람", referenceX: 566 },
   { artist: "Bogyeom Kim", title: "Deco Test", artistKo: "김보겸", titleKo: "장식 실험", referenceX: 692 },
-  { artist: "Hyeyoung Kim", title: "Whatremains.kr", artistKo: "김혜영", titleKo: "남은 글자", referenceX: 818 },
-  { artist: "Jeongeun Park", title: "Eyeverse", artistKo: "박정은", titleKo: "띠용", referenceX: 944 },
+  { artist: "Hyeyoung Kim", title: "Whatremains.kr", artistKo: "김혜영", titleKo: "남은 글자", referenceX: 818, url: "https://whatremains.kr/" },
+  {
+    artist: "Jeongeun Park", title: "Eyeverse", artistKo: "박정은", titleKo: "띠용", referenceX: 944,
+    url: "https://youtube.com/shorts/1_kTwYEz2ec?feature=share",
+    embedUrl: "https://www.youtube-nocookie.com/embed/1_kTwYEz2ec",
+  },
   { artist: "Seoyeong Son", title: "Notation", artistKo: "손서영", titleKo: "Notation", referenceX: 1070 },
   { artist: "Suegyeong Syn", title: "Division & Recombination of Cells", artistKo: "신수경", titleKo: "세포의 분열과 재결합" },
   { artist: "Seungbin Yang", title: "Deep Fried Image", artistKo: "양승빈", titleKo: "열화된 이미지" },
@@ -18,9 +23,11 @@ const projects = [
 const gallery = document.querySelector(".gallery");
 const track = document.querySelector(".track");
 const preview = document.querySelector(".preview");
+const previewTitle = preview.querySelector("h2");
+const previewContent = preview.querySelector(".preview-content");
 const externalLink = preview.querySelector("a");
 const closePreview = preview.querySelector(".preview-close");
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const imageViewer = document.querySelector("#image-viewer");
 let activeRibbon = null;
 
 function referenceImage(file) {
@@ -64,9 +71,7 @@ function makeRibbon(project) {
   button.setAttribute("aria-expanded", "false");
   button.setAttribute("aria-label", `${project.artistKo} · ${project.titleKo} / ${project.artist} · ${project.title}`);
 
-  if (project.preview) {
-    button.setAttribute("aria-controls", preview.id);
-  }
+  button.setAttribute("aria-controls", preview.id);
 
   button.innerHTML = `
     <svg class="ribbon-drawing" viewBox="0 0 225 834" aria-hidden="true">
@@ -81,7 +86,7 @@ function makeRibbon(project) {
       <svg class="reference-closed" viewBox="${project.referenceX} 0 88 834" aria-hidden="true">
         ${referenceImage("Home.svg")}
       </svg>`}
-    ${project.preview ? `
+    ${project.referenceOpen ? `
       <svg class="reference-open" viewBox="188 0 225 834" aria-hidden="true">
         ${referenceImage("Home_Click.svg")}
       </svg>` : ""}
@@ -95,20 +100,78 @@ function makeRibbon(project) {
       continue;
     }
 
-    // Explicit baselines match the 17 px line height in the stacked Korean text.
-    const characters = Array.from(value);
+    // Keep 17 px per glyph and use 8 px for each space in the vertical label.
+    const lines = Array.from(value, character => ({
+      character,
+      advance: character === " " ? 8 : 17,
+    }));
     const edge = Number(label.dataset.edge);
-    const start = field === "titleKo" ? edge - 8.5 - (characters.length - 1) * 17 : edge + 8.5;
-    characters.forEach((character, index) => {
-      const line = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
-      line.setAttribute("x", "25");
-      line.setAttribute("y", start + index * 17);
-      line.textContent = character;
-      label.append(line);
-    });
+    let top = field === "titleKo" ? edge - lines.reduce((total, { advance }) => total + advance, 0) : edge;
+    for (const { character, advance } of lines) {
+      if (character !== " ") {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+        line.setAttribute("x", "25");
+        line.setAttribute("y", top + advance / 2);
+        line.textContent = character;
+        label.append(line);
+      }
+      top += advance;
+    }
   }
-  button.addEventListener("click", () => toggleRibbon(button));
+  button.addEventListener("click", () => toggleRibbon(button, project));
   return button;
+}
+
+function makeImageViewer(project) {
+  const images = project.images ?? [];
+  if (!images.length) {
+    const message = document.createElement("p");
+    message.className = "preview-empty";
+    message.textContent = "아직 등록된 이미지가 없습니다.";
+    return message;
+  }
+
+  const viewer = imageViewer.content.firstElementChild.cloneNode(true);
+  const image = viewer.querySelector("img");
+  const previous = viewer.querySelector(".image-previous");
+  const next = viewer.querySelector(".image-next");
+  const position = viewer.querySelector("output");
+  let index = 0;
+  let swipeStart = null;
+
+  function showImage(offset = 0) {
+    index = (index + offset + images.length) % images.length;
+    const { src, alt } = images[index];
+    image.src = src;
+    image.alt = alt ?? `${project.titleKo} – 이미지 ${index + 1}`;
+    position.textContent = `${images.length}장 중 ${index + 1}번째 이미지`;
+  }
+
+  previous.hidden = next.hidden = images.length === 1;
+  if (images.length > 1) {
+    viewer.tabIndex = 0;
+    previous.addEventListener("click", () => showImage(-1));
+    next.addEventListener("click", () => showImage(1));
+    viewer.addEventListener("keydown", event => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      showImage(event.key === "ArrowLeft" ? -1 : 1);
+    });
+    viewer.addEventListener("pointerdown", event => {
+      if (!event.isPrimary || event.pointerType === "mouse" || event.target.closest("button")) return;
+      swipeStart = { x: event.clientX, y: event.clientY };
+    });
+    viewer.addEventListener("pointerup", event => {
+      if (!event.isPrimary || !swipeStart) return;
+      const dx = event.clientX - swipeStart.x;
+      const dy = event.clientY - swipeStart.y;
+      swipeStart = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) showImage(dx > 0 ? -1 : 1);
+    });
+    viewer.addEventListener("pointercancel", () => { swipeStart = null; });
+  }
+  showImage();
+  return viewer;
 }
 
 function collapseRibbon(restoreFocus = false) {
@@ -118,14 +181,12 @@ function collapseRibbon(restoreFocus = false) {
   activeRibbon = null;
   button.setAttribute("aria-expanded", "false");
 
-  if (button.hasAttribute("aria-controls")) {
-    preview.hidden = true;
-    preview.querySelector("iframe")?.remove();
-  }
+  preview.hidden = true;
+  previewContent.replaceChildren();
   if (restoreFocus) button.focus();
 }
 
-function toggleRibbon(button) {
+function toggleRibbon(button, project) {
   if (activeRibbon === button) {
     collapseRibbon();
     return;
@@ -135,38 +196,37 @@ function toggleRibbon(button) {
   activeRibbon = button;
   button.setAttribute("aria-expanded", "true");
 
-  if (button.hasAttribute("aria-controls")) {
+  previewTitle.textContent = project.titleKo;
+  externalLink.hidden = !project.url;
+  if (project.url) {
+    externalLink.href = project.url;
     const frame = document.createElement("iframe");
-    frame.title = "강신영 · 모호의 도서관";
-    frame.src = externalLink.href;
-    preview.append(frame);
-    preview.hidden = false;
+    frame.title = `${project.artistKo} · ${project.titleKo}`;
+    frame.src = project.embedUrl ?? project.url;
+    frame.allowFullscreen = Boolean(project.embedUrl);
+    previewContent.append(frame);
+  } else {
+    externalLink.removeAttribute("href");
+    previewContent.append(makeImageViewer(project));
   }
 
-  // Reveal the full ribbon after its width transition when it opens near an edge.
-  const reveal = () => {
-    if (activeRibbon !== button) return;
-    const card = button.parentElement;
-    const target = card.getBoundingClientRect().width <= gallery.clientWidth ? card : button;
-    target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reducedMotion.matches ? "instant" : "smooth" });
-  };
-
-  const widthTransition = button.getAnimations().find(animation => animation.transitionProperty === "width");
-  if (widthTransition) widthTransition.finished.then(reveal, () => {});
-  else reveal();
+  const card = button.parentElement;
+  card.append(preview);
+  preview.hidden = false;
+  const target = card.getBoundingClientRect().width <= gallery.clientWidth ? card : preview;
+  target.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 for (const project of projects) {
   const item = document.createElement("li");
   item.className = "project";
   item.append(makeRibbon(project));
-  if (project.preview) item.append(preview);
   track.append(item);
 }
 
 // A vertical mouse wheel can browse the same horizontal track as a swipe or trackpad.
 gallery.addEventListener("wheel", event => {
-  if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY) return;
+  if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY || preview.contains(event.target)) return;
   const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? gallery.clientWidth : 1;
   gallery.scrollLeft += event.deltaY * unit;
   event.preventDefault();
