@@ -234,6 +234,7 @@ function makeImageViewer(project) {
     const previousRatio = Number(preview.style.getPropertyValue("--image-ratio"));
     if (Math.abs(ratio - previousRatio) < 0.000001) return;
     preview.style.setProperty("--image-ratio", ratio);
+    if (activeRibbon && !preview.hidden && !mobileLayout.matches) alignRibbon(activeRibbon);
   }
 
   function showImage(offset = 0) {
