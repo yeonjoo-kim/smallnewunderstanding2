@@ -89,6 +89,7 @@ body {
   background: transparent;
   color: inherit;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .ribbon[aria-expanded="true"] {
@@ -336,17 +337,77 @@ body {
   white-space: nowrap;
 }
 
-@media (max-width: 680px), (max-aspect-ratio: 3/4) {
-  .preview {
-    --preview-height: 64dvh;
-    --preview-max-width: 100vw;
-    --preview-default-width: 100%;
+@media (max-width: 680px), (max-aspect-ratio: 3/4), (pointer: coarse) and (max-height: 520px) {
+  :root {
+    --masthead-height: calc(4.75rem + env(safe-area-inset-top, 0px));
+    --unit: calc((100dvh - var(--masthead-height) - env(safe-area-inset-bottom, 0px)) / 834);
+  }
+
+  body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--masthead-height) minmax(0, 1fr);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .masthead {
+    flex-direction: row;
+    align-items: flex-start;
+    padding: calc(0.65rem + env(safe-area-inset-top, 0px))
+      max(1rem, env(safe-area-inset-right, 0px)) 0.65rem
+      max(1rem, env(safe-area-inset-left, 0px));
+    border-right: 0;
+    border-bottom: 1px solid #0002;
+  }
+
+  .masthead svg {
+    display: none;
+  }
+
+  .masthead-copy {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    font-family: "Neue Haas Grotesk Display Pro", "Helvetica Neue", Arial, sans-serif;
+    font-size: 0.875rem;
+    font-weight: 300;
+    line-height: 1.2;
+  }
+
+  .masthead-course {
+    text-align: right;
+  }
+
+  .gallery {
+    margin-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   }
 
   .preview:not([hidden]) {
+    --dialog-edge: clamp(6px, 2vw, 12px);
+    --preview-bar-height: 3rem;
     position: fixed;
     z-index: 1;
-    inset: auto 0 0;
-    margin: 0 auto;
+    inset: max(var(--dialog-edge), env(safe-area-inset-top, 0px))
+      max(var(--dialog-edge), env(safe-area-inset-right, 0px))
+      max(var(--dialog-edge), env(safe-area-inset-bottom, 0px))
+      max(var(--dialog-edge), env(safe-area-inset-left, 0px));
+    width: auto;
+    height: auto;
+    margin: 0;
+    box-shadow: 0 0 0 100vmax #0003;
+  }
+
+  .preview-close {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .image-frame :is(img, .image-spread, .image-crop) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
 }

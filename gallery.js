@@ -40,11 +40,12 @@ const projects = [
   { artist: "Suegyeong Syn", title: "Division & Recombination of Cells", artistKo: "신수경", titleKo: "세포의 분열과 재결합", images: numberedImages("suegyeong", 16, 1748, 2400), cropInset: 90 },
   { artist: "Seungbin Yang", title: "Deep Fried Image", artistKo: "양승빈", titleKo: "열화된 이미지", images: numberedImages("seungbin", 16, 1711, 2400) },
   { artist: "Eunsang Lee&Yoomin Jun", title: "Buddha's Palm", artistKo: "이은상&전유민", titleKo: "여래신장", images: eunsangYoominImages },
-  { artist: "Jaerin Lee", title: "How much human", artistKo: "이재린", titleKo: "How much human", images: numberedImages("jaerin", 16, 1711, 2400) },
+  { artist: "Jaerin Lee", title: "How much human", artistKo: "이재린", titleKo: "How much human", images: numberedImages("jaerin", 16, 1711, 2400), cropInset: 27 },
   { artist: "Hyunseo Chin", title: "Whole human catalog", artistKo: "진현서", titleKo: "Whole human catalog", images: hyunseoImages },
   { artist: "Dux Choi", title: "Wire", artistKo: "최덕수", titleKo: "전선", images: numberedImages("dux", 15, 1697, 2400) },
 ];
 
+const masthead = document.querySelector(".masthead");
 const gallery = document.querySelector(".gallery");
 const track = document.querySelector(".track");
 const preview = document.querySelector(".preview");
@@ -55,6 +56,7 @@ const externalLink = preview.querySelector("a");
 const closePreview = preview.querySelector(".preview-close");
 const imageViewer = document.querySelector("#image-viewer");
 const svgNamespace = "http://www.w3.org/2000/svg";
+const mobileLayout = window.matchMedia("(max-width: 680px), (max-aspect-ratio: 3/4), (pointer: coarse) and (max-height: 520px)");
 let activeRibbon = null;
 let lastClosedRibbon = null;
 
@@ -329,6 +331,23 @@ function alignRibbon(ribbon) {
   gallery.scrollLeft = target;
 }
 
+function placePreview(ribbon) {
+  const modal = mobileLayout.matches;
+  const parent = modal ? document.body : ribbon.parentElement;
+  const moved = preview.parentElement !== parent;
+  if (moved) parent.append(preview);
+  masthead.inert = modal;
+  gallery.inert = modal;
+  if (modal) {
+    preview.setAttribute("role", "dialog");
+    preview.setAttribute("aria-modal", "true");
+  } else {
+    preview.removeAttribute("role");
+    preview.removeAttribute("aria-modal");
+  }
+  return moved && modal;
+}
+
 function collapseRibbon({ align = true, restoreFocus = false } = {}) {
   if (!activeRibbon) return;
 
@@ -336,6 +355,8 @@ function collapseRibbon({ align = true, restoreFocus = false } = {}) {
   activeRibbon = null;
   button.setAttribute("aria-expanded", "false");
   preview.hidden = true;
+  masthead.inert = false;
+  gallery.inert = false;
   preview.style.removeProperty("--image-ratio");
   previewContent.replaceChildren();
   if (align) {
@@ -357,6 +378,7 @@ function toggleRibbon(button, project) {
   lastClosedRibbon = null;
   activeRibbon = button;
   button.setAttribute("aria-expanded", "true");
+  placePreview(button);
 
   previewTitle.textContent = project.titleKo;
   panHint.hidden = true;
@@ -374,11 +396,10 @@ function toggleRibbon(button, project) {
     previewContent.append(makeImageViewer(project));
   }
 
-  const card = button.parentElement;
-  card.append(preview);
   preview.hidden = false;
   alignRibbon(button);
   updateImagePanning(true);
+  if (mobileLayout.matches) closePreview.focus({ preventScroll: true });
 }
 
 for (const project of projects) {
@@ -402,6 +423,8 @@ document.addEventListener("keydown", event => {
 });
 window.addEventListener("resize", () => {
   if (!activeRibbon) return;
+  const focusClose = placePreview(activeRibbon);
   alignRibbon(activeRibbon);
   updateImagePanning();
+  if (focusClose) closePreview.focus({ preventScroll: true });
 });
