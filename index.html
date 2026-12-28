@@ -25,6 +25,7 @@
   <section class="preview" id="project-preview" aria-labelledby="preview-title" hidden>
     <div class="preview-bar">
       <h2 id="preview-title"></h2>
+      <span class="preview-pan-hint" hidden>가로로 스크롤</span>
       <a target="_blank" rel="noopener" hidden>새 탭에서 열기 ↗</a>
       <button class="preview-close" type="button" aria-label="미리보기 닫기">×</button>
     </div>
@@ -33,7 +34,7 @@
 
   <template id="image-viewer">
     <div class="image-viewer" role="group" aria-label="작품 이미지">
-      <div class="image-frame"></div>
+      <div class="image-frame" role="region" aria-label="작품 이미지 영역"></div>
       <button class="image-previous" type="button" aria-label="이전 이미지">‹</button>
       <button class="image-next" type="button" aria-label="다음 이미지">›</button>
       <output class="visually-hidden" aria-live="polite"></output>

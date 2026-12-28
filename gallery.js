@@ -1,19 +1,29 @@
-// Paired galleries also need the intrinsic width and height of each image.
-const bogyeomImages = Array.from({ length: 16 }, (_, index) => {
-  const page = index + 1;
+function numberedImage(folder, page, width, height, prefix = "") {
   const number = String(page).padStart(2, "0");
-  return {
-    src: `./assets/bogyeom/Final_Bogyeom-${number}.webp`,
-    alt: `장식 실험 – ${page}번 이미지`,
-    width: 1711,
-    height: 2400,
-  };
-});
+  return { src: `./assets/${folder}/${prefix}${number}.webp`, page, width, height };
+}
+
+function numberedImages(folder, count, width, height, { firstPage = 1, prefix = "" } = {}) {
+  return Array.from({ length: count }, (_, index) =>
+    numberedImage(folder, firstPage + index, width, height, prefix));
+}
+
+const bogyeomImages = numberedImages("bogyeom", 16, 1711, 2400, { prefix: "Final_Bogyeom-" });
+const seoyeongImages = [
+  [1080, 1486], [1302, 1772], [1415, 2102],
+  [1800, 2400], [1800, 2400], [1800, 2400],
+  [1697, 2400], [1697, 2400], [1695, 2400],
+].map(([width, height], index) => numberedImage("seoyeong", index + 1, width, height));
+const eunsangYoominImages = [
+  ...numberedImages("eunsang-yoomin", 11, 2400, 1340),
+  ...numberedImages("eunsang-yoomin", 6, 2400, 1340, { firstPage: 13 }),
+];
+
 const projects = [
   { artist: "Shinyoung Kang", title: "Moho-library", artistKo: "강신영", titleKo: "모호의 도서관", referenceX: 188, referenceOpen: true, url: "https://ssyn-tax.github.io/moho-library/" },
   { artist: "Bogyeom Kim", title: "Deco Test", artistKo: "김보겸", titleKo: "장식 실험", referenceX: 314, images: bogyeomImages, pairImages: true },
   { artist: "Yeonjoo Kim", title: "Ansan", artistKo: "김연주", titleKo: "안산", referenceX: 440, url: "https://insertansan.netlify.app/" },
-  { artist: "Eunjin Kim", title: "Passing Wind", artistKo: "김은진", titleKo: "스치는 바람", referenceX: 566 },
+  { artist: "Eunjin Kim", title: "Passing Wind", artistKo: "김은진", titleKo: "스치는 바람", referenceX: 566, images: numberedImages("eunjin", 16, 1711, 2400) },
   { artist: "Bogyeom Kim", title: "Deco Test", artistKo: "김보겸", titleKo: "장식 실험", referenceX: 692, images: bogyeomImages, pairImages: true },
   { artist: "Hyeyoung Kim", title: "Whatremains.kr", artistKo: "김혜영", titleKo: "남은 글자", referenceX: 818, url: "https://whatremains.kr/" },
   {
@@ -21,13 +31,13 @@ const projects = [
     url: "https://youtube.com/shorts/1_kTwYEz2ec?feature=share",
     embedUrl: "https://www.youtube-nocookie.com/embed/1_kTwYEz2ec",
   },
-  { artist: "Seoyeong Son", title: "Notation", artistKo: "손서영", titleKo: "Notation", referenceX: 1070 },
-  { artist: "Suegyeong Syn", title: "Division & Recombination of Cells", artistKo: "신수경", titleKo: "세포의 분열과 재결합" },
-  { artist: "Seungbin Yang", title: "Deep Fried Image", artistKo: "양승빈", titleKo: "열화된 이미지" },
-  { artist: "Eunsang Lee&Yoomin Jun", title: "Buddha's Palm", artistKo: "이은상&전유민", titleKo: "여래신장" },
-  { artist: "Jaerin Lee", title: "How much human", artistKo: "이재린", titleKo: "How much human" },
-  { artist: "Hyunseo Chin", title: "Whole human catalog", artistKo: "진현서", titleKo: "Whole human catalog" },
-  { artist: "Dux Choi", title: "Wire", artistKo: "최덕수", titleKo: "전선" },
+  { artist: "Seoyeong Son", title: "Notation", artistKo: "손서영", titleKo: "Notation", referenceX: 1070, images: seoyeongImages },
+  { artist: "Suegyeong Syn", title: "Division & Recombination of Cells", artistKo: "신수경", titleKo: "세포의 분열과 재결합", images: numberedImages("suegyeong", 16, 1748, 2400) },
+  { artist: "Seungbin Yang", title: "Deep Fried Image", artistKo: "양승빈", titleKo: "열화된 이미지", images: numberedImages("seungbin", 16, 1711, 2400) },
+  { artist: "Eunsang Lee&Yoomin Jun", title: "Buddha's Palm", artistKo: "이은상&전유민", titleKo: "여래신장", images: eunsangYoominImages },
+  { artist: "Jaerin Lee", title: "How much human", artistKo: "이재린", titleKo: "How much human", images: numberedImages("jaerin", 16, 1711, 2400) },
+  { artist: "Hyunseo Chin", title: "Whole human catalog", artistKo: "진현서", titleKo: "Whole human catalog", images: numberedImages("hyunseo", 16, 1748, 2400) },
+  { artist: "Dux Choi", title: "Wire", artistKo: "최덕수", titleKo: "전선", images: numberedImages("dux", 15, 1697, 2400) },
 ];
 
 const gallery = document.querySelector(".gallery");
@@ -35,6 +45,7 @@ const track = document.querySelector(".track");
 const preview = document.querySelector(".preview");
 const previewTitle = preview.querySelector("h2");
 const previewContent = preview.querySelector(".preview-content");
+const panHint = preview.querySelector(".preview-pan-hint");
 const externalLink = preview.querySelector("a");
 const closePreview = preview.querySelector(".preview-close");
 const imageViewer = document.querySelector("#image-viewer");
@@ -166,6 +177,19 @@ function makeSpread(earlier, later, alt) {
   return spread;
 }
 
+function updateImagePanning(center = false) {
+  const viewer = previewContent.querySelector(".image-viewer");
+  if (!viewer) return;
+
+  const frame = viewer.querySelector(".image-frame");
+  const overflow = frame.scrollWidth - frame.clientWidth;
+  const pannable = overflow > 1;
+  viewer.classList.toggle("image-viewer-pannable", pannable);
+  panHint.hidden = !pannable;
+  frame.tabIndex = pannable ? 0 : -1;
+  if (center) frame.scrollLeft = pannable ? overflow / 2 : 0;
+}
+
 function makeImageViewer(project) {
   const photos = project.images ?? [];
   if (!photos.length) {
@@ -194,21 +218,49 @@ function makeImageViewer(project) {
   const position = viewer.querySelector("output");
   let index = 0;
   let swipeStart = null;
+  frame.addEventListener("wheel", event => {
+    if (!viewer.classList.contains("image-viewer-pannable") ||
+        event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY) return;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? frame.clientWidth : 1;
+    frame.scrollLeft += event.deltaY * unit;
+    event.preventDefault();
+  }, { passive: false });
+
+  function resizePanel(ratio) {
+    if (!Number.isFinite(ratio) || ratio <= 0) return;
+    const previousRatio = Number(preview.style.getPropertyValue("--image-ratio"));
+    if (Math.abs(ratio - previousRatio) < 0.000001) return;
+    preview.style.setProperty("--image-ratio", ratio);
+    if (!preview.hidden) alignRibbon(activeRibbon);
+  }
 
   function showImage(offset = 0) {
     index = (index + offset + slides.length) % slides.length;
     const slide = slides[index];
-    const alt = slide.alt ?? `${project.titleKo} – 이미지 ${index + 1}`;
+    const alt = slide.alt ?? `${project.titleKo} – ${slide.page ?? index + 1}번 이미지`;
     if (slide.halves) {
-      frame.replaceChildren(makeSpread(...slide.halves, alt));
+      const spread = makeSpread(...slide.halves, alt);
+      frame.replaceChildren(spread);
+      resizePanel(spread.viewBox.baseVal.width / spread.viewBox.baseVal.height);
     } else {
       const image = document.createElement("img");
-      image.src = slide.src;
       image.alt = alt;
       image.draggable = false;
+      if (slide.width && slide.height) {
+        image.width = slide.width;
+        image.height = slide.height;
+      }
+      image.addEventListener("load", () => {
+        if (!image.isConnected) return;
+        resizePanel(image.naturalWidth / image.naturalHeight);
+        updateImagePanning(true);
+      }, { once: true });
+      image.src = slide.src;
       frame.replaceChildren(image);
+      resizePanel(slide.width / slide.height);
     }
     position.textContent = `${slides.length}장 중 ${index + 1}번째 이미지`;
+    if (!preview.hidden) updateImagePanning(true);
   }
 
   previous.hidden = next.hidden = slides.length === 1;
@@ -217,12 +269,13 @@ function makeImageViewer(project) {
     previous.addEventListener("click", () => showImage(-1));
     next.addEventListener("click", () => showImage(1));
     viewer.addEventListener("keydown", event => {
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (event.target === frame || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
       event.preventDefault();
       showImage(event.key === "ArrowLeft" ? -1 : 1);
     });
     viewer.addEventListener("pointerdown", event => {
-      if (!event.isPrimary || event.pointerType === "mouse" || event.target.closest("button")) return;
+      if (!event.isPrimary || event.pointerType === "mouse" || event.target.closest("button") ||
+          viewer.classList.contains("image-viewer-pannable")) return;
       swipeStart = { x: event.clientX, y: event.clientY };
     });
     viewer.addEventListener("pointerup", event => {
@@ -230,7 +283,11 @@ function makeImageViewer(project) {
       const dx = event.clientX - swipeStart.x;
       const dy = event.clientY - swipeStart.y;
       swipeStart = null;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) showImage(dx > 0 ? -1 : 1);
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        requestAnimationFrame(() => {
+          if (viewer.isConnected) showImage(dx > 0 ? -1 : 1);
+        });
+      }
     });
     viewer.addEventListener("pointercancel", () => { swipeStart = null; });
   }
@@ -258,6 +315,7 @@ function collapseRibbon({ align = true, restoreFocus = false } = {}) {
   lastClosedRibbon = button;
   button.classList.add("ribbon-recent");
   preview.hidden = true;
+  preview.style.removeProperty("--image-ratio");
   previewContent.replaceChildren();
   if (align) alignRibbon(button);
   if (restoreFocus) button.focus({ preventScroll: true });
@@ -274,7 +332,9 @@ function toggleRibbon(button, project) {
   button.setAttribute("aria-expanded", "true");
 
   previewTitle.textContent = project.titleKo;
+  panHint.hidden = true;
   externalLink.hidden = !project.url;
+  preview.classList.toggle("preview-images", !project.url && Boolean(project.images?.length));
   if (project.url) {
     externalLink.href = project.url;
     const frame = document.createElement("iframe");
@@ -291,6 +351,7 @@ function toggleRibbon(button, project) {
   card.append(preview);
   preview.hidden = false;
   alignRibbon(button);
+  updateImagePanning(true);
 }
 
 for (const project of projects) {
@@ -313,5 +374,7 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape" && activeRibbon) collapseRibbon({ restoreFocus: true });
 });
 window.addEventListener("resize", () => {
-  if (activeRibbon) alignRibbon(activeRibbon);
+  if (!activeRibbon) return;
+  alignRibbon(activeRibbon);
+  updateImagePanning();
 });
