@@ -57,8 +57,10 @@ const closePreview = preview.querySelector(".preview-close");
 const imageViewer = document.querySelector("#image-viewer");
 const svgNamespace = "http://www.w3.org/2000/svg";
 const mobileLayout = window.matchMedia("(max-width: 680px), (max-aspect-ratio: 3/4), (pointer: coarse) and (max-height: 520px)");
+const mobilePreviewDelay = 320;
 let activeRibbon = null;
 let lastClosedRibbon = null;
+let previewTimer = null;
 
 function referenceImage(file) {
   return `<image href="./assets/${file}" width="1194" height="834"/>`;
@@ -339,6 +341,9 @@ function collapseRibbon({ align = true, restoreFocus = false } = {}) {
   if (!activeRibbon) return;
 
   const button = activeRibbon;
+  const wasVisible = !preview.hidden;
+  window.clearTimeout(previewTimer);
+  previewTimer = null;
   activeRibbon = null;
   button.setAttribute("aria-expanded", "false");
   preview.hidden = true;
@@ -347,8 +352,10 @@ function collapseRibbon({ align = true, restoreFocus = false } = {}) {
   preview.style.removeProperty("--image-ratio");
   previewContent.replaceChildren();
   if (align) {
-    lastClosedRibbon = button;
-    button.classList.add("ribbon-recent");
+    if (wasVisible) {
+      lastClosedRibbon = button;
+      button.classList.add("ribbon-recent");
+    }
     alignRibbon(button);
   }
   if (restoreFocus) button.focus({ preventScroll: true });
@@ -365,6 +372,20 @@ function toggleRibbon(button, project) {
   lastClosedRibbon = null;
   activeRibbon = button;
   button.setAttribute("aria-expanded", "true");
+
+  if (!mobileLayout.matches) {
+    showPreview(button, project);
+    return;
+  }
+
+  alignRibbon(button);
+  previewTimer = window.setTimeout(() => {
+    previewTimer = null;
+    if (activeRibbon === button) showPreview(button, project);
+  }, mobilePreviewDelay);
+}
+
+function showPreview(button, project) {
   placePreview(button);
 
   previewTitle.textContent = project.titleKo;
@@ -410,6 +431,10 @@ document.addEventListener("keydown", event => {
 });
 window.addEventListener("resize", () => {
   if (!activeRibbon) return;
+  if (preview.hidden) {
+    alignRibbon(activeRibbon);
+    return;
+  }
   const focusClose = placePreview(activeRibbon);
   alignRibbon(activeRibbon);
   updateImageScrolling();
