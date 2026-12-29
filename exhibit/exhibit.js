@@ -90,10 +90,6 @@
     if (currentFrame?.dataset.exhibitVideo === "youtube") watchVideo(currentFrame);
   });
 
-  for (const button of document.querySelectorAll("[data-exhibit-reset]")) {
-    button.addEventListener("click", returnToStart);
-  }
-
   for (const event of ["pointerdown", "keydown", "wheel", "scroll"]) {
     document.addEventListener(event, restartIdleTimer, { capture: true, passive: true });
   }
