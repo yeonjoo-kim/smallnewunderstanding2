@@ -1,0 +1,15 @@
+{
+  "id": "/exhibit/",
+  "name": "Small New Understanding 2 전시",
+  "short_name": "Small New 2",
+  "lang": "ko",
+  "start_url": "/exhibit/",
+  "scope": "/exhibit/",
+  "display": "standalone",
+  "theme_color": "#ececec",
+  "background_color": "#ececec",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

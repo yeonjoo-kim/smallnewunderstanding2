@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ececec">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Small New 2">
+  <title>Small New Understanding 2</title>
+  <base href="../">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="apple-touch-icon" href="./exhibit/icon-180.png">
+  <link rel="manifest" href="./exhibit/manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./gallery.js" defer></script>
+  <script src="./exhibit/exhibit.js" defer></script>
+</head>
+<body class="exhibit">
+  <header class="masthead">
+    <h1 class="masthead-title" lang="en">
+      <a class="masthead-home" href="./exhibit/">
+        <span class="masthead-copy visually-hidden">Small<br>New<br>Understanding 2</span>
+        <svg viewBox="0 0 163 102" aria-hidden="true">
+          <image href="./assets/Home.svg" width="1194" height="834"/>
+        </svg>
+      </a>
+    </h1>
+    <button class="exhibit-reset" type="button" data-exhibit-reset>처음으로</button>
+    <p class="masthead-copy masthead-course visually-hidden" lang="en">Visual Narrative<br>2026-2</p>
+    <svg viewBox="0 761 163 73" aria-hidden="true">
+      <image href="./assets/Home.svg" width="1194" height="834"/>
+    </svg>
+  </header>
+
+  <main class="gallery" aria-label="작품 목록. 가로로 스크롤해 더 많은 작품을 볼 수 있습니다." tabindex="0">
+    <ul class="track" role="list"></ul>
+  </main>
+
+  <section class="preview" id="project-preview" aria-labelledby="preview-title" hidden>
+    <div class="preview-bar">
+      <h2 id="preview-title"></h2>
+      <button class="exhibit-reset" type="button" data-exhibit-reset>처음으로</button>
+      <button class="preview-close" type="button" aria-label="미리보기 닫기">×</button>
+    </div>
+    <div class="preview-content"></div>
+  </section>
+
+  <template id="image-viewer">
+    <div class="image-viewer" role="group" aria-label="작품 이미지">
+      <div class="image-frame" role="region" aria-label="작품 이미지 영역"></div>
+      <button class="image-previous" type="button" aria-label="이전 이미지">‹</button>
+      <button class="image-next" type="button" aria-label="다음 이미지">›</button>
+      <output class="visually-hidden" aria-live="polite"></output>
+    </div>
+  </template>
+</body>
+</html>
