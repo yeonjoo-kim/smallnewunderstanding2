@@ -58,24 +58,6 @@ body {
   text-decoration: none;
 }
 
-.exhibit-reset {
-  flex: none;
-  min-height: 2.75rem;
-  padding-inline: 0.55rem;
-  border: 1px solid #a8a8a8;
-  background: var(--paper);
-  color: inherit;
-  font: inherit;
-  font-size: 0.8rem;
-  white-space: nowrap;
-  touch-action: manipulation;
-  cursor: pointer;
-}
-
-.masthead > .exhibit-reset {
-  align-self: center;
-}
-
 .exhibit .preview-bar h2 {
   overflow: hidden;
   text-overflow: ellipsis;
