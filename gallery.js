@@ -29,7 +29,6 @@ const projects = [
   { artist: "Bogyeom Kim", title: "Deco Test", artistKo: "김보겸", titleKo: "장식 실험", referenceX: 314, images: bogyeomImages, pairImages: true },
   { artist: "Yeonjoo Kim", title: "Ansan", artistKo: "김연주", titleKo: "안산", referenceX: 440, url: "https://insertansan.netlify.app/" },
   { artist: "Eunjin Kim", title: "Passing Wind", artistKo: "김은진", titleKo: "스치는 바람", referenceX: 566, images: numberedImages("eunjin", 16, 1711, 2400) },
-  { artist: "Bogyeom Kim", title: "Deco Test", artistKo: "김보겸", titleKo: "장식 실험", referenceX: 692, images: bogyeomImages, pairImages: true },
   { artist: "Hyeyoung Kim", title: "Whatremains.kr", artistKo: "김혜영", titleKo: "남은 글자", referenceX: 818, url: "https://whatremains.kr/" },
   {
     artist: "Jeongeun Park", title: "Eyeverse", artistKo: "박정은", titleKo: "띠용", referenceX: 944,
