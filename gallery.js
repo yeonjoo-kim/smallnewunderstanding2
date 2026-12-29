@@ -55,6 +55,7 @@ const previewContent = preview.querySelector(".preview-content");
 const externalLink = preview.querySelector("a");
 const closePreview = preview.querySelector(".preview-close");
 const imageViewer = document.querySelector("#image-viewer");
+const exhibitMode = document.body.classList.contains("exhibit");
 const svgNamespace = "http://www.w3.org/2000/svg";
 const mobileLayout = window.matchMedia("(max-width: 680px), (max-aspect-ratio: 3/4), (pointer: coarse) and (max-height: 520px)");
 const mobilePreviewDelay = 320;
@@ -341,6 +342,9 @@ function collapseRibbon({ align = true, restoreFocus = false } = {}) {
   masthead.inert = false;
   gallery.inert = false;
   preview.style.removeProperty("--image-ratio");
+  if (exhibitMode && wasVisible) {
+    document.dispatchEvent(new CustomEvent("exhibit-preview-change", { detail: null }));
+  }
   previewContent.replaceChildren();
   if (align) {
     if (wasVisible) {
@@ -380,22 +384,39 @@ function showPreview(button, project) {
   placePreview(button);
 
   previewTitle.textContent = project.titleKo;
-  externalLink.hidden = !project.url;
+  if (externalLink) {
+    externalLink.hidden = !project.url;
+    if (project.url) externalLink.href = project.url;
+    else externalLink.removeAttribute("href");
+  }
   preview.classList.toggle("preview-images", !project.url && Boolean(project.images?.length));
+  let frame = null;
   if (project.url) {
-    externalLink.href = project.url;
-    const frame = document.createElement("iframe");
+    frame = document.createElement("iframe");
+    const address = new URL(project.embedUrl ?? project.url);
     frame.title = `${project.artistKo} · ${project.titleKo}`;
-    frame.src = project.embedUrl ?? project.url;
-    frame.allowFullscreen = Boolean(project.embedUrl);
+    if (exhibitMode) {
+      frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
+      if (address.hostname === "www.youtube-nocookie.com") {
+        frame.dataset.exhibitVideo = "youtube";
+        address.searchParams.set("enablejsapi", "1");
+        address.searchParams.set("origin", window.location.origin);
+        address.searchParams.set("playsinline", "1");
+        address.searchParams.set("fs", "0");
+        frame.allow = "encrypted-media";
+      }
+    } else {
+      frame.allowFullscreen = Boolean(project.embedUrl);
+    }
+    frame.src = address.href;
     previewContent.append(frame);
   } else {
-    externalLink.removeAttribute("href");
     previewContent.append(makeImageViewer(project));
   }
 
   preview.hidden = false;
   alignRibbon(button);
+  if (exhibitMode) document.dispatchEvent(new CustomEvent("exhibit-preview-change", { detail: frame }));
   if (mobileLayout.matches) closePreview.focus({ preventScroll: true });
 }
 
@@ -422,14 +443,20 @@ gallery.addEventListener("wheel", event => {
 }, { passive: false });
 
 closePreview.addEventListener("click", () => collapseRibbon({ restoreFocus: true }));
-homeLink.addEventListener("click", event => {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
+function resetGallery() {
+  const restoreFocus = preview.contains(document.activeElement);
   collapseRibbon({ align: false });
   lastClosedRibbon?.classList.remove("ribbon-recent");
   lastClosedRibbon = null;
   track.style.removeProperty("--alignment-space");
   gallery.scrollLeft = 0;
+  if (restoreFocus) homeLink.focus({ preventScroll: true });
+}
+
+homeLink.addEventListener("click", event => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  resetGallery();
 });
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && activeRibbon) collapseRibbon({ restoreFocus: true });
